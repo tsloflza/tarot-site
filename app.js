@@ -51,7 +51,7 @@ function board(maxW,maxH,mini){
   const s=SPREADS[game.spread];
   const boxW=i=>i===s.cross?1.75:1;
   const cols=Math.max(...s.pos.map((p,i)=>p[0]+boxW(i))), rows=Math.max(...s.pos.map(p=>p[1]))+1;
-  const w=Math.min(maxW/cols,maxH/(rows*1.93),mini?70:210), H=w*1.93;
+  const w=Math.min(maxW/cols,maxH/(rows*1.93),mini?120:210), H=w*1.93;
   return `<div class="board${mini?' mini':''}" style="width:${cols*w}px;height:${rows*H}px;--w:${w}px">${s.slots.map((label,i)=>{
     const [x,y]=s.pos[i], c=game.picks[i]!=null?game.deck[game.picks[i]]:null, open=game.open.includes(i);
     let body='';
@@ -65,13 +65,13 @@ function pickView(){
   const s=SPREADS[game.spread], n=game.picks.length, full=n===s.slots.length, wide=innerWidth>800;
   bar.innerHTML=`${n?btn('undo','復原上一張'):''}${btn('home','重選牌陣')}${full?btn('confirm','確認','class="primary"'):''}`;
   const W=main.clientWidth, H=main.clientHeight;
-  const w=Math.max(36,Math.min((W*(wide?.66:.94)-70)/9,(H-90)/3/1.75,160));
+  const w=Math.max(36,Math.min((W*(wide?.54:.94)-70)/9,(H-130)/3/1.75,130));
   let cells='<span></span>'+[1,2,3,4,5,6,7,8].map(c=>`<span class="co">${c}</span>`).join('');
   [8,7,7].forEach((len,r)=>{cells+=`<span class="co">${'ABC'[r]}</span>`;
     for(let c=0;c<8;c++){const i=r*8+c-(r===2?1:0);
       cells+=c<len&&!game.picks.includes(i)?`<button class="pick" data-act="pick" data-i="${i}" aria-label="${'ABC'[r]}${c+1}"${full?' disabled':''}><img src="${src(cfg.back,'back')}" alt=""></button>`:'<span class="gone"></span>'}});
   main.innerHTML=`<section class="picking"><div><div class="grid" style="--w:${w}px">${cells}</div></div>
-  <aside><p class="now">${T(full?'抽牌完成':'現在抽')}<b>${T(full?s.name:s.slots[n])}</b>${n} / ${s.slots.length}</p>${board(wide?W*.27:W*.9,Math.max(H-140,300),true)}</aside></section>`;
+  <aside><p class="now">${T(full?'抽牌完成':'現在抽')}<b>${T(full?s.name:s.slots[n])}</b>${n} / ${s.slots.length}</p>${board(wide?W*.38:W*.9,Math.max(H-120,320),true)}</aside></section>`;
 }
 function revealView(){
   const s=SPREADS[game.spread], all=game.open.length===s.slots.length;
@@ -103,8 +103,17 @@ function book(){
 function zoom(i,rev){
   const [n,u,r,m]=CARDS[i];
   $('#zoom').innerHTML=`<img class="${rev?'rev':''}" src="${src(cfg.face,i)}" alt=""><div><h3>${T(n)}</h3><p><b>${T('正位')}</b> ${T(u)}</p><p><b>${T('逆位')}</b> ${T(r)}</p><p>${T(m)}</p><form method="dialog"><button>${T('關閉')}</button></form></div>`;
-  $('#zoom').showModal();
+  const d=$('#zoom');d.classList.remove('closing');d.showModal();
+  d.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'none'}],{duration:D(1000),easing:'ease'});
 }
+function closeZoom(e){
+  e.preventDefault();const d=$('#zoom');if(d.classList.contains('closing'))return;
+  d.classList.add('closing');
+  const a=d.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.9)'}],{duration:D(900),easing:'ease',fill:'forwards'});
+  a.onfinish=()=>{d.close();a.cancel();d.classList.remove('closing')};
+}
+$('#zoom').addEventListener('submit',closeZoom);
+$('#zoom').addEventListener('cancel',closeZoom);
 function flip(i){
   if(game.open.includes(i))return;
   game.open.push(i);save();main.querySelector(`.flip[data-i="${i}"]`).classList.add('open');

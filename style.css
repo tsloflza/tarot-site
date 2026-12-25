@@ -37,10 +37,10 @@ img{display:block;max-width:100%}
 .now b{display:block;font-size:1.6rem;color:var(--gold)}
 .board{position:relative;margin:0 auto}
 .slot{position:absolute;width:var(--w)}
-.card{width:var(--w);height:calc(var(--w)*1.75);border:1px dashed #d9bd7c55;border-radius:6px;perspective:900px}
+.card{width:var(--w);height:calc(var(--w)*1.75);border:2px dashed #d9bd7c88;border-radius:6px;perspective:900px}
 .pos{display:block;font-size:max(10px,calc(var(--w)*.09));line-height:1.5;color:var(--gold);white-space:nowrap}
-.mini .pos{font-size:10px}
-.next .card{border:4px solid var(--gold);box-shadow:0 0 20px var(--gold)}
+.mini .pos{font-size:12px}
+.next .card{border:2px solid var(--gold);box-shadow:0 0 14px var(--gold)}
 .flip{display:block;width:100%;height:100%;padding:0;border:0;background:none;position:relative}
 .in{display:block;width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 1.2s}
 .open .in{transform:rotateY(180deg)}
@@ -59,7 +59,7 @@ header{flex:none;position:relative;z-index:25}
 h1 span{font:700 2.1rem "Cinzel Decorative",serif;margin-right:.04em}
 main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
 main>section{width:100%;margin:auto 0;flex:none}
-#bar{flex:none;height:76px;display:flex;justify-content:center;align-items:center;gap:1rem;padding:0 3rem}
+#bar{flex:none;height:120px;padding-bottom:36px!important;display:flex;justify-content:center;align-items:center;gap:1rem;padding:0 3rem}
 #bar[hidden]{display:none}
 .primary{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px #d9bd7c88}
 .pick:disabled{cursor:default;opacity:.45;transform:none}
@@ -78,9 +78,12 @@ main>section{width:100%;margin:auto 0;flex:none}
 .book b{font-weight:400;color:var(--gold)}
 dialog{background:var(--bg);color:var(--text);border:1px solid var(--gold);padding:1.5rem 1.5rem 4.5rem;max-width:min(680px,94vw)}
 dialog form{position:absolute;right:1rem;bottom:1rem}
-dialog[open]{animation:fade .6s;display:flex;flex-wrap:wrap;justify-content:center;gap:1.5rem;align-items:center}
+dialog[open]{display:flex;flex-wrap:wrap;justify-content:center;gap:1.5rem;align-items:center}
 dialog>img{width:260px}
 dialog div{width:16rem;text-align:left}
 dialog::backdrop{background:#000b}
 @keyframes fade{from{opacity:0}}
-.still dialog{animation:none}
+.still dialog::backdrop{animation:none;transition:none}
+dialog::backdrop{animation:fade 1s}
+dialog.closing::backdrop{opacity:0;transition:opacity .9s}
+main:has(+#bar[hidden]){padding-bottom:56px}
