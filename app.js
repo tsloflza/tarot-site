@@ -1,41 +1,48 @@
-const $=s=>document.querySelector(s), main=$('main');
+const $=s=>document.querySelector(s), main=$('main'), bar=$('#bar'), D=ms=>cfg.motion?ms:1;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const cfg=Object.assign({lang:'tc',tone:'midnight',face:'aurora',back:'aurora',reversed:true,motion:!matchMedia('(prefers-reduced-motion:reduce)').matches,style:'gentle'},store.get('tarot.cfg'));
+const cfg=Object.assign({lang:'sc',tone:'forest',face:'aurora',back:'aurora',reversed:true,motion:!matchMedia('(prefers-reduced-motion:reduce)').matches,style:'gentle'},store.get('tarot.cfg2'));
 let game=store.get('tarot.game'), view='read', busy=false;
 const T=s=>cfg.lang==='sc'?[...s].map(c=>SC[c]||c).join(''):s;
 const src=(deck,id)=>`assets/decks/${deck}/${id==='back'?'back':String(id).padStart(2,'0')}.webp`;
-const save=()=>{store.set('tarot.cfg',cfg);store.set('tarot.game',game)};
+const save=()=>{store.set('tarot.cfg2',cfg);store.set('tarot.game',game)};
 const star=(c='')=>$('#star').className=c;
 const opts=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${T(Array.isArray(v)?v[0]:v)}</option>`).join('');
 const btn=(act,label,extra='')=>`<button data-act="${act}" ${extra}>${T(label)}</button>`;
 
-function header(){
+function header(open){
   const sel=(k,o,label)=>`<label>${T(label)}<select data-cfg="${k}">${opts(o,cfg[k])}</select></label>`;
-  $('header').innerHTML=`<h1>Arcana</h1><nav>${btn('read','占卜',view==='read'?'aria-current="page"':'')}${btn('book','圖鑑',view==='book'?'aria-current="page"':'')}</nav>
-  <details><summary>${T('設定')}</summary><div class="panel">
-  ${sel('lang',{tc:'繁體中文',sc:'簡體中文'},'語言')}${sel('tone',TONES,'背景色調')}${sel('face',DECKS,'牌面')}${sel('back',DECKS,'牌背')}
-  <label><input type="checkbox" data-cfg="reversed"${cfg.reversed?' checked':''}> ${T('啟用逆位（下次洗牌生效）')}</label>
-  <label><input type="checkbox" data-cfg="motion"${cfg.motion?' checked':''}> ${T('動態背景')}</label></div></details>`;
+  const box=(k,label)=>`<label><input type="checkbox" data-cfg="${k}"${cfg[k]?' checked':''}> ${T(label)}</label>`;
+  $('header').innerHTML=`<h1><span>A</span>rcana</h1><nav>${btn('read','占卜',view==='read'?'aria-current="page"':'')}${btn('book','圖鑑',view==='book'?'aria-current="page"':'')}</nav>
+  <details${open?' open':''}><summary aria-label="${T('設定')}"><span>⚙\uFE0E</span></summary><div class="panel">
+  ${sel('lang',{tc:'繁體中文',sc:'簡體中文'},'語言')}${sel('tone',TONES,'背景色調')}${sel('face',DECKS,'牌面')}${sel('back',DECKS,'牌背')}${sel('style',STYLES,'解讀風格')}
+  ${box('reversed','啟用逆位')}${box('motion','動態背景')}</div></details>`;
+}
+function go(fn){
+  busy=true;
+  main.animate([{opacity:1},{opacity:0}],{duration:D(350),fill:'forwards'}).onfinish=()=>{
+    main.getAnimations().forEach(a=>a.cancel());busy=false;fn();
+    main.animate([{opacity:0},{opacity:1}],{duration:D(600)})};
 }
 function apply(){
   document.documentElement.lang=cfg.lang==='sc'?'zh-Hans':'zh-Hant';
   document.body.dataset.tone=cfg.tone;document.body.classList.toggle('still',!cfg.motion);
 }
 function render(){
-  apply();const open=$('header details')?.open;header();if(open)$('header details').open=true;
+  apply();header($('header details')?.open);
+  bar.innerHTML='';bar.hidden=!(view==='read'&&game);
   if(view==='book')return book();
   if(!game)return home();
-  game.picks.length<SPREADS[game.spread].slots.length?pickView():revealView();
+  game.done?revealView():pickView();
 }
 function home(){
-  main.innerHTML=`<section class="home"><h2>${T('靜心默念你的問題')}</h2><div class="spreads">${Object.entries(SPREADS).map(([k,s])=>`<button data-act="start" data-k="${k}"><b>${T(s.name)}</b><small>${s.slots.length} ${T('張')}</small></button>`).join('')}</div></section>`;
+  main.innerHTML=`<section class="home"><h2>${T('靜心默念你的問題')}</h2><div class="spreads">${Object.entries(SPREADS).map(([k,s])=>`<button class="flip deal" data-act="start" data-k="${k}"><span class="in"><span class="b"><b>${T(s.name)}</b><small>${s.slots.length} ${T('張')}</small></span><span class="f"><img src="${src(cfg.back,'back')}" alt=""></span></span></button>`).join('')}</div></section>`;
 }
 function start(k){
   const d=CARDS.map((_,id)=>({id,rev:(cfg.reversed||SPREADS[k].forceRev)&&rand(2)===1}));
   for(let i=21;i>0;i--){const j=rand(i+1);[d[i],d[j]]=[d[j],d[i]]}
-  game={spread:k,deck:d,picks:[],open:[]};star();save();busy=true;
+  game={spread:k,deck:d,picks:[],open:[]};star();save();busy=true;bar.hidden=true;
   main.innerHTML=`<section class="shuffle"><div class="pile">${Array.from({length:7},(_,i)=>`<img style="--i:${i}" src="${src(cfg.back,'back')}" alt="">`).join('')}</div><p>${T('洗牌中…')}</p></section>`;
-  setTimeout(()=>{busy=false;render()},cfg.motion?1600:200);
+  setTimeout(()=>go(render),cfg.motion?3000:200);
 }
 function rand(n){const a=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
 
@@ -55,22 +62,21 @@ function board(maxW,maxH,mini){
     return `<div class="slot${i===s.cross?' cross':''}${next?' next':''}" data-slot="${i}" style="left:${x*w}px;top:${y*H}px"><div class="card">${body}</div><span class="pos">${T(label)}</span></div>`}).join('')}</div>`;
 }
 function pickView(){
-  const s=SPREADS[game.spread], n=game.picks.length, wide=innerWidth>800;
-  const w=Math.max(36,Math.min((innerWidth*(wide?.64:.9)-60)/9,(innerHeight-250)/3/1.75,130));
+  const s=SPREADS[game.spread], n=game.picks.length, full=n===s.slots.length, wide=innerWidth>800;
+  bar.innerHTML=`${n?btn('undo','復原上一張'):''}${btn('home','重選牌陣')}${full?btn('confirm','確認','class="primary"'):''}`;
+  const W=main.clientWidth, H=main.clientHeight;
+  const w=Math.max(36,Math.min((W*(wide?.66:.94)-70)/9,(H-90)/3/1.75,160));
   let cells='<span></span>'+[1,2,3,4,5,6,7,8].map(c=>`<span class="co">${c}</span>`).join('');
   [8,7,7].forEach((len,r)=>{cells+=`<span class="co">${'ABC'[r]}</span>`;
     for(let c=0;c<8;c++){const i=r*8+c-(r===2?1:0);
-      cells+=c<len&&!game.picks.includes(i)?`<button class="pick" data-act="pick" data-i="${i}" aria-label="${'ABC'[r]}${c+1}"><img src="${src(cfg.back,'back')}" alt=""></button>`:'<span class="gone"></span>'}});
+      cells+=c<len&&!game.picks.includes(i)?`<button class="pick" data-act="pick" data-i="${i}" aria-label="${'ABC'[r]}${c+1}"${full?' disabled':''}><img src="${src(cfg.back,'back')}" alt=""></button>`:'<span class="gone"></span>'}});
   main.innerHTML=`<section class="picking"><div><div class="grid" style="--w:${w}px">${cells}</div></div>
-  <aside><p class="now">${T('現在抽')}<b>${T(s.slots[n])}</b>${n+1} / ${s.slots.length}</p>${board(wide?innerWidth*.26:innerWidth*.9,innerHeight-320,true)}</aside></section>
-  <footer>${n?btn('undo','復原上一張'):''}${btn('home','重選牌陣')}</footer>`;
+  <aside><p class="now">${T(full?'抽牌完成':'現在抽')}<b>${T(full?s.name:s.slots[n])}</b>${n} / ${s.slots.length}</p>${board(wide?W*.27:W*.9,Math.max(H-140,300),true)}</aside></section>`;
 }
 function revealView(){
   const s=SPREADS[game.spread], all=game.open.length===s.slots.length;
-  main.innerHTML=`<section class="reveal"><h2>${T(s.name)}</h2>${board(innerWidth*.94,Math.max(innerHeight-250,game.spread==='celtic'?620:300))}</section>
-  <footer>${all?'':btn('all','全部翻開')}${game.open.length?'':btn('undo','復原上一張')}${btn('again','重新洗牌')}${btn('home','重選牌陣')}
-  <label>${T('解讀風格')}<select data-cfg="style">${opts(STYLES,cfg.style)}</select></label>
-  <button id="moon" data-act="copy" aria-label="${T('複製提示詞')}" title="C">☾</button></footer>`;
+  bar.innerHTML=`${all?'':btn('all','全部翻開')}${btn('again','重新洗牌')}${btn('home','重選牌陣')}<button id="moon" data-act="copy" aria-label="${T('複製提示詞')}" title="C">☾</button>`;
+  main.innerHTML=`<section class="reveal"><h2>${T(s.name)}</h2>${board(main.clientWidth*.94,Math.max(main.clientHeight-90,game.spread==='celtic'?560:280))}</section>`;
 }
 function prompt(){
   const s=SPREADS[game.spread];
@@ -81,10 +87,10 @@ function prompt(){
 抽牌結果：
 ${s.slots.map((l,i)=>{const c=game.deck[game.picks[i]];return `${i+1}. ${l}：${CARDS[c.id][0]}（${c.rev?'逆位':'正位'}）`}).join('\n')}
 ${s.rule?s.rule+'\n':''}解讀風格：${STYLES[cfg.style][1]}
-請針對我的問題，依牌位逐一解讀，再給整體建議。全文約 300 字，適合口頭朗讀，請使用繁體中文回覆。`);
+請針對我的問題，依牌位逐一解讀，再給整體建議。全文約 300 字，適合口頭朗讀。`);
 }
 async function copy(){
-  if(view!=='read'||!game||game.picks.length<SPREADS[game.spread].slots.length)return;
+  if(view!=='read'||!game||!game.done)return;
   const text=prompt();let ok=false;
   try{await navigator.clipboard.writeText(text);ok=true}catch{
     const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();
@@ -102,8 +108,7 @@ function zoom(i,rev){
 function flip(i){
   if(game.open.includes(i))return;
   game.open.push(i);save();main.querySelector(`.flip[data-i="${i}"]`).classList.add('open');
-  if(game.open.length===1)main.querySelector('[data-act="undo"]')?.remove();
-  if(game.open.length===SPREADS[game.spread].slots.length)main.querySelector('[data-act="all"]')?.remove();
+  if(game.open.length===SPREADS[game.spread].slots.length)bar.querySelector('[data-act="all"]')?.remove();
 }
 function pick(el){
   const i=+el.dataset.i, target=main.querySelector(`[data-slot="${game.picks.length}"] .card`);
@@ -111,19 +116,20 @@ function pick(el){
   busy=true;el.style.visibility='hidden';ghost.className='ghost';
   Object.assign(ghost.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px'});document.body.append(ghost);
   const done=()=>{ghost.remove();game.picks.push(i);save();busy=false;render()};
-  ghost.animate([{},{left:b.left+'px',top:b.top+'px',width:b.width+'px'}],{duration:cfg.motion?500:1,easing:'ease-in-out',fill:'forwards'}).onfinish=done;
+  ghost.animate([{},{left:b.left+'px',top:b.top+'px',width:b.width+'px'}],{duration:D(850),easing:'ease-in-out',fill:'forwards'}).onfinish=done;
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||busy)return;
   const act=el.dataset.act;
-  if(act==='read'||act==='book'){view=act;render()}
-  else if(act==='start')start(el.dataset.k);
-  else if(act==='again')start(game.spread);
-  else if(act==='home'){game=null;star();save();render()}
+  if(act==='read'||act==='book'){if(view!==act)go(()=>{view=act;render()})}
+  else if(act==='start'){busy=true;el.classList.add('open');setTimeout(()=>go(()=>start(el.dataset.k)),D(1200))}
+  else if(act==='again')go(()=>start(game.spread));
+  else if(act==='confirm')go(()=>{game.done=true;save();render()});
+  else if(act==='home')go(()=>{game=null;star();save();render()});
   else if(act==='undo'){game.picks.pop();star();save();render()}
   else if(act==='pick')pick(el);
   else if(act==='flip'){const i=+el.dataset.i;if(game.open.includes(i)){const c=game.deck[game.picks[i]];zoom(c.id,c.rev)}else flip(i)}
-  else if(act==='all')SPREADS[game.spread].slots.forEach((_,i)=>setTimeout(()=>flip(i),i*220));
+  else if(act==='all')SPREADS[game.spread].slots.forEach((_,i)=>setTimeout(()=>flip(i),i*400));
   else if(act==='copy')copy();
   else if(act==='zoom')zoom(+el.dataset.i);
 });
@@ -136,12 +142,27 @@ document.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)copy()});
 let timer;addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!busy)render()},150)});
 
-const cv=$('#sky'),g=cv.getContext('2d'),stars=Array.from({length:110},()=>[Math.random(),Math.random(),Math.random()*1.6+.3,Math.random()*7]);
-let last=0;
-(function sky(t){
-  requestAnimationFrame(sky);if(t-last<50)return;last=t||0;
-  if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight}
-  g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#f5e9c8';const s=cfg.motion?last/1000:0;
-  for(const [x,y,r,p] of stars){g.globalAlpha=.25+.55*Math.abs(Math.sin(s*.6+p));g.beginPath();g.arc(x*cv.width,((y-s*.004*r)%1+1)%1*cv.height,r,0,7);g.fill()}
+// Background: soft light orbs on a low-resolution canvas (blurred by CSS), plus stars and meteors.
+const HUES={midnight:[225,265,195],violet:[275,315,235],forest:[150,172,95],wine:[345,15,300],ink:[220,260,40]};
+const sky=$('#sky'),g=sky.getContext('2d'),mist=$('#mist'),m=mist.getContext('2d');
+const stars=Array.from({length:150},()=>[Math.random(),Math.random(),Math.random()*1.7+.3,Math.random()*7]);
+let last=-99;
+(function paint(t){
+  requestAnimationFrame(paint);if(t-last<40)return;last=t||0;
+  const W=innerWidth,H=innerHeight,s=cfg.motion?last/1000:0;
+  if(sky.width!==W||sky.height!==H){sky.width=W;sky.height=H;mist.width=W>>3;mist.height=H>>3}
+  const w=mist.width,h=mist.height,hues=HUES[cfg.tone]||HUES.forest;
+  m.clearRect(0,0,w,h);m.globalCompositeOperation='lighter';
+  for(let i=0;i<7;i++){
+    const x=w*(.5+.45*Math.sin(s*(.05+i*.011)+i*2.1)),y=h*(.5+.42*Math.cos(s*(.04+i*.009)+i*1.3));
+    const r=Math.max(w,h)*(.16+.07*Math.sin(s*.2+i)),o=m.createRadialGradient(x,y,0,x,y,r);
+    o.addColorStop(0,`hsla(${hues[i%3]},80%,48%,.42)`);o.addColorStop(1,'transparent');
+    m.fillStyle=o;m.fillRect(0,0,w,h)}
+  g.clearRect(0,0,W,H);g.fillStyle='#f5e9c8';
+  for(const [x,y,r,p] of stars){g.globalAlpha=.15+.75*Math.abs(Math.sin(s*.5+p));g.beginPath();g.arc(x*W,((y-s*.003*r)%1+1)%1*H,r,0,7);g.fill()}
+  const k=s%7;
+  if(cfg.motion&&k<1.4){const n=Math.floor(s/7),x=W*((n*.37)%1)+k*260,y=H*((n*.23)%.5)+k*120,l=g.createLinearGradient(x,y,x-130,y-60);
+    l.addColorStop(0,'#fff6d8');l.addColorStop(1,'transparent');g.globalAlpha=1-k/1.4;g.strokeStyle=l;g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x-130,y-60);g.stroke()}
+  g.globalAlpha=1;
 })(0);
 render();
