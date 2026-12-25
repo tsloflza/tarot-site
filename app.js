@@ -1,10 +1,10 @@
 const $=s=>document.querySelector(s), main=$('main'), bar=$('#bar'), D=ms=>cfg.motion?ms:1;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const cfg=Object.assign({lang:'sc',tone:'forest',face:'aurora',back:'aurora',reversed:true,motion:!matchMedia('(prefers-reduced-motion:reduce)').matches,style:'gentle'},store.get('tarot.cfg2'));
-let game=store.get('tarot.game'), view='read', busy=false;
+let game=null, view='read', busy=false;
 const T=s=>cfg.lang==='sc'?[...s].map(c=>SC[c]||c).join(''):s;
 const src=(deck,id)=>`assets/decks/${deck}/${id==='back'?'back':String(id).padStart(2,'0')}.webp`;
-const save=()=>{store.set('tarot.cfg2',cfg);store.set('tarot.game',game)};
+const save=()=>{store.set('tarot.cfg2',cfg)};
 const star=(c='')=>$('#star').className=c;
 const opts=(o,cur)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${T(Array.isArray(v)?v[0]:v)}</option>`).join('');
 const btn=(act,label,extra='')=>`<button data-act="${act}" ${extra}>${T(label)}</button>`;

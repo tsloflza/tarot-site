@@ -13,7 +13,7 @@ A static Major Arcana tarot reading site. No build step, no backend.
 1. Push the contents of this folder to the root of a repository.
 2. Open **Settings → Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
 
-To preview locally: `python -m http.server` and open http://localhost:8000.
+To preview locally, run `python -m http.server --bind 127.0.0.1` and open `http://localhost:8000/`
 
 ## Card art
 Each deck lives in `assets/decks/<id>/` as `00.webp`–`21.webp` (card number order) plus `back.webp`.

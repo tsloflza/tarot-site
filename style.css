@@ -22,8 +22,8 @@ details{position:relative}
 summary{list-style:none;font-size:1.7rem;color:var(--gold)}summary::-webkit-details-marker{display:none}
 summary span{display:inline-block;transition:transform .8s}details[open] summary span{transform:rotate(180deg)}
 .spreads{display:flex;flex-wrap:wrap;justify-content:center;gap:2rem 3.2vw;margin-top:5rem;padding-bottom:2rem}
-.deal{width:clamp(120px,13vw,190px);aspect-ratio:4/7;height:auto;transition:transform .4s}
-.deal:hover{transform:translateY(-8px)}
+.flip.deal{flex:none;width:clamp(120px,13vw,190px);height:auto;aspect-ratio:4/7;transition:transform .4s}
+.flip.deal:hover{transform:translateY(-8px)}
 .deal .in>span{border:1px solid var(--gold);border-radius:8px;overflow:hidden}
 .deal .b{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1rem;background:#0008;outline:1px solid #d9bd7c55;outline-offset:-8px}
 .deal b{font-size:1.25rem;font-weight:400;color:var(--gold)}
